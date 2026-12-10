@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>船舶検査対象 判定（施行規則 第2条 適用除外）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#0d1b2e;--navy2:#132438;--navy3:#1a3050;--accent:#3b7dd8;--accent2:#5a9ee8;--text:#e8eef6;--text2:#8faac8;--border:rgba(59,125,216,.25);--card:#152030;--in:#0f1e30;--ok:#3ecf8e;--ng:#ff6b6b;--wn:#ffb300}
+body{background:var(--navy);color:var(--text);font-family:'Helvetica Neue',Arial,'Hiragino Sans','Yu Gothic',sans-serif;font-size:14px;line-height:1.7}
+.wrap{max-width:720px;margin:0 auto;padding:0 0 50px}
+.badge{display:block;width:fit-content;margin:14px auto 10px;font-size:12px;color:var(--text2);background:var(--navy2);border:1px solid var(--border);border-radius:20px;padding:4px 16px}
+h1{text-align:center;font-size:22px;line-height:1.3;margin-bottom:6px}
+.sub{text-align:center;font-size:13px;color:var(--text2);margin:0 16px 16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;margin:0 16px 14px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.tab{background:var(--in);border:none;color:var(--text2);padding:11px;font-size:14px;cursor:pointer;font-weight:600}
+.tab.active{background:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin:0 16px 14px}
+.card h2{font-size:14px;margin-bottom:10px;color:var(--accent2)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.f{display:block;font-size:12px;color:var(--text2);margin:0 0 5px}
+input[type=number],select{width:100%;background:var(--in);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:15px;padding:9px 10px;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+.chk{display:flex;gap:9px;align-items:flex-start;margin:7px 0;font-size:13px;cursor:pointer}
+.chk input{margin-top:4px;flex:none}
+.hint{font-size:11.5px;color:var(--text2);margin-top:4px}
+.hide{display:none!important}
+.verdict{position:sticky;top:0;z-index:5;margin:0 16px 14px;padding:12px 14px;border-radius:12px;border:1px solid;font-weight:700;font-size:14px;backdrop-filter:blur(8px)}
+.verdict small{display:block;font-weight:400;font-size:12px;margin-top:2px;opacity:.95}
+.v-ok{background:rgba(62,207,142,.16);border-color:var(--ok);color:#b9f3d8}
+.v-ng{background:rgba(255,107,107,.15);border-color:var(--ng);color:#ffd0d0}
+.v-ck{background:rgba(255,179,0,.15);border-color:var(--wn);color:#ffe3a3}
+.rule{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--navy2)}
+.rule .hd{display:flex;gap:8px;align-items:center;font-weight:700;font-size:13.5px}
+.chip{flex:none;font-size:11px;padding:1px 9px;border-radius:12px;border:1px solid}
+.c-ok{color:var(--ok);border-color:var(--ok)}.c-ng{color:var(--ng);border-color:var(--ng)}.c-ck{color:var(--wn);border-color:var(--wn)}.c-na{color:var(--text2);border-color:var(--border)}
+.rule ul{margin:6px 0 0 18px;font-size:12.5px;color:var(--text2)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+th,td{border:1px solid var(--border);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:rgba(59,125,216,.16);white-space:nowrap}
+.tw{overflow-x:auto}
+.tw table.lst td.grp{background:rgba(59,125,216,.12);font-weight:700;text-align:center;white-space:nowrap;width:5.5em}
+.tw table.lst td.no{white-space:nowrap;text-align:center;width:3.2em;color:var(--accent2);font-weight:700}
+.tw ul{margin:3px 0 3px 18px}.tw li{margin:1px 0}
+.ex{color:#ffd9a0}
+.box2{background:rgba(59,125,216,.1);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:12.5px;color:var(--text2);line-height:1.8}
+.box2 b{color:var(--text)}.box2 ul{margin:3px 0 6px 18px}.box2 .ttl{color:var(--accent2);font-weight:700;margin-bottom:4px}
+.sublist{list-style:none;margin:-2px 0 8px 30px;padding:8px 10px;font-size:12px;line-height:1.8;color:var(--text2);background:rgba(59,125,216,.08);border:1px solid var(--border);border-radius:8px}
+.foot{margin:6px 16px 0;font-size:11.5px;color:var(--text2);line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+<span class="badge">船舶安全法施行規則 第2条 ― 適用除外</span>
+<h1>船舶検査対象<br>判定シミュレーター</h1>
+<p class="sub">船の条件を入力すると、適用除外（検査不要）に該当するかを、号ごとに確認できます。</p>
+<div class="tabs"><button class="tab active" data-t="judge" type="button">判定</button><button class="tab" data-t="ref" type="button">早見表</button><button class="tab" data-t="list" type="button">対象外一覧</button></div>
+
+<div id="judge">
+ <div id="verdict" class="verdict"></div>
+
+ <div class="card"><h2>① 船の基本</h2>
+  <div class="grid">
+   <div><label class="f">推進機関</label><select id="prop"><option value="yes">あり</option><option value="no">なし</option></select></div>
+   <div><label class="f">帆装</label><select id="sail"><option value="no">なし</option><option value="yes">あり（帆船）</option></select></div>
+   <div><label class="f">船の長さ (m)</label><input type="number" id="len" step="0.01" min="0" value="4.5"></div>
+   <div><label class="f">人の運送の用に供する人数</label><input type="number" id="persons" step="1" min="0" value="2"></div>
+  </div>
+  <div class="hint">人数は、人の運送の用に供する人数です（供しない場合は 0）。</div>
+  <label class="chk"><input type="checkbox" id="haz"><span>危険物ばら積船</span></label>
+  <label class="chk"><input type="checkbox" id="spc"><span>特殊船</span></label>
+ </div>
+
+ <div class="card" id="cEng"><h2>② 推進機関</h2>
+  <div class="grid">
+   <div><label class="f">推進機関の種類</label><select id="engtype"><option value="out">船外機</option><option value="oth">船外機以外（船内機・船内外機など）</option></select></div>
+   <div><label class="f">連続最大出力</label><div class="grid" style="grid-template-columns:2fr 1fr;gap:6px"><input type="number" id="pwr" step="0.01" min="0" value="3.0"><select id="unit"><option>kW</option><option>PS</option></select></div></div>
+  </div>
+  <div class="hint">PS は 1PS＝0.7355kW で換算して判定します。</div>
+ </div>
+
+ <div class="card"><h2>③ 航行区域（航行する水域）</h2>
+  <select id="water">
+   <option value="intl">国際航海に従事する</option>
+   <option value="beyond">沿海区域を超えて航行する（国際航海を除く）</option>
+   <option value="coastal" selected>沿海区域（限定沿海を含む）</option>
+   <option value="smooth">平水区域（下のA・B以外）</option>
+   <option value="A">A：湖、又はダム・せき等で流水が貯留されている川の水域（面積50km²以下）のみ</option>
+   <option value="B">B：告示で定める水域（下記の湖・海域の一部）のみ（告示で確認済み）</option>
+   <option value="Bq">B：(一)〜(四)の要件は満たすが、告示の水域か未確認</option>
+  </select>
+  <div class="hint">1つだけ選びます。国際航海・沿海区域・平水区域を航行する船は、A・Bの水域のみを航行する船にはなりません。</div>
+  <div class="box2">
+   <div class="ttl">A・Bの水域</div>
+   <div><b>A</b>：湖（沼、池を含む）又はダム、せき等で貯留された水域で、面積が50km²以下のもの</div>
+   <div style="margin-top:6px"><b>B：告示で定める水域</b>
+    <ul>
+     <li><b>湖</b>：能取湖、屈斜路湖、風蓮湖、洞爺湖、小川原湖、十和田湖、浜名湖、宍道湖</li>
+     <li><b>海域の一部の水域</b>：中海、浦ノ内湾、江田島湾、羽地内海</li>
+    </ul>
+    施行規則の要件（川以外の水域）：(一)平水区域 (二)海域は陸地に囲まれ、外海への開口部の幅が500m以下で、水域内の最大幅・奥行きが開口部の幅より大きく、外海の影響を受けにくい (三)面積100km²以下 (四)波浪が穏やかで水流・潮流が微弱
+   </div>
+   <div style="margin-top:6px;font-size:11.5px">※ 湖・海域の名称は解説文（検査対象.txt）の記載です。最新の告示で確認してください。</div>
+  </div>
+ </div>
+
+ <div class="card hide" id="c3"><h2>④ 推進機関も帆装もない船舶（第3号の除外項目）</h2>
+  <label class="chk"><input type="checkbox" id="pushed"><span>推進機関を有する他の船舶に<b>押されて</b>航行する</span></label>
+  <label class="chk"><input type="checkbox" id="towed"><span>推進機関を有する他の船舶に<b>引かれて</b>航行する</span></label>
+  <label class="chk"><input type="checkbox" id="integ"><span>押される船舶と堅固に結合して一体となる構造（チ）</span></label>
+  <label class="chk"><input type="checkbox" id="oil"><span>ばら積みの油の運送の用に供する（ホ）</span></label>
+  <label class="chk"><input type="checkbox" id="moor"><span>係留船（多数の旅客が利用する用途として告示で定めるものに供し、二層以上の甲板を備える、又は当該用途に供する場所が閉囲されているもの）（リ）</span></label>
+  <label class="chk"><input type="checkbox" id="ha1"><span>沿海区域を航行区域とする推進機関を有する船舶と結合し一体で航行し、平水区域及び平水区域から最強速力で4時間以内に往復できる区域のみを航行する（ハの例外）</span></label>
+  <label class="chk"><input type="checkbox" id="ha2"><span>管海官庁が、航海の態様等を考慮して差し支えないと認める（ハの例外）</span></label>
+  <label class="chk"><input type="checkbox" id="ni"><span>液体油脂ばら積船（危険物船舶運送及び貯蔵規則第257条の2）で、平水区域のみを航行する（ニの例外）</span></label>
+  <div style="margin-top:8px"><label class="f">引く・押す他の船舶の推進機関の連続最大出力 (kW)（ヘの例外の判定）</label><input type="number" id="tp" step="0.01" min="0"></div>
+ </div>
+
+ <div class="card"><h2>⑤ その他の適用除外（該当するものにチェック）</h2>
+  <label class="chk"><input type="checkbox" id="isboat"><span>第1項：「舟」として、小型の舟（6人を超える人の運送の用に供しない）に当たる</span></label>
+  <label class="chk"><input type="checkbox" id="r4"><span>第4号：災害発生時にのみ使用する救難用の船舶で、国又は地方公共団体の所有するもの</span></label>
+  <label class="chk"><input type="checkbox" id="r5"><span>第5号：係船中の船舶</span></label>
+  <label class="chk"><input type="checkbox" id="r6"><span>第6号：告示で定める水域のみを航行する船舶（下の①〜⑨のいずれか）</span></label>
+  <ul class="sublist">
+   <li>① モーターボート競走法の競艇場の水域（全国24カ所）</li>
+   <li>② モーターボート競走選手訓練用水域（愛知県、福岡県）</li>
+   <li>③ 「東京ディズニーランド」内の人工池（千葉県）</li>
+   <li>④ 「東京ディズニーシー」内の人工池等（千葉県）</li>
+   <li>⑤ 「ニューレオマワールド」内の人工池（香川県）</li>
+   <li>⑥ 「ポルトヨーロッパ」内の人工池等（和歌山県）</li>
+   <li>⑦ 「パルケエスパーニャ」内の人工池等（三重県）</li>
+   <li>⑧ 「ナガシマスパーランド」内の人工池等（三重県）</li>
+   <li>⑨ 「ユニバーサル・スタジオ・ジャパン」内の人工池等（大阪府）</li>
+  </ul>
+  <label class="chk"><input type="checkbox" id="r7"><span>第7号：告示で定める船舶（告示で確認済み）</span></label>
+ </div>
+
+ <div class="card"><h2>号ごとの判定</h2><div id="rules"></div></div>
+ <div class="foot">※ 条文（施行規則 第2条）の整理による参考判定です。告示・通達・法令の最新版とあわせて確認してください。他の法令の適用は別の問題です。</div>
+</div>
+
+<div id="ref" class="hide">
+ <div class="card"><h2>適用除外の一覧（検査不要）</h2><div class="tw"><table>
+  <tr><th>条項</th><th>検査不要となる船舶</th></tr>
+  <tr><td>第1項</td><td>小型の舟：6人を超える人の運送の用に供しない舟</td></tr>
+  <tr><td>第2項 第1号イ</td><td>推進機関を有する長さ12m未満（危険物ばら積船・特殊船を除く）で、<b>3人以下・船外機・出力制限・航行水域</b>の要件をすべて満たすもの</td></tr>
+  <tr><td>〃 第1号ロ</td><td>長さ3m未満で、推進機関の連続最大出力が1.5kW未満</td></tr>
+  <tr><td>第2号</td><td>長さ12m未満の帆船（国際航海・沿海区域超え・推進機関を有する（第1号に当たるものを除く）・危険物ばら積船・特殊船・人の運送の用に供するものを除く）</td></tr>
+  <tr><td>第3号</td><td>推進機関及び帆装を有しない船舶（イ〜リを除く）</td></tr>
+  <tr><td>第4号</td><td>災害発生時にのみ使用する救難用の船舶で、国又は地方公共団体の所有するもの</td></tr>
+  <tr><td>第5号</td><td>係船中の船舶</td></tr>
+  <tr><td>第6号</td><td>告示で定める水域のみを航行する船舶</td></tr>
+  <tr><td>第7号</td><td>船舶の堪航性及び人命の安全の保持に支障がないものとして告示で定める船舶</td></tr>
+ </table></div></div>
+ <div class="card"><h2>第1号イの出力制限</h2><div class="tw"><table>
+  <tr><th>長さ</th><th>船外機の連続最大出力</th></tr>
+  <tr><td>5m未満</td><td>3.7kW以下</td></tr><tr><td>5m以上（12m未満）</td><td>7.4kW以下</td></tr>
+ </table></div></div>
+ <div class="card"><h2>第3号：除外される船舶（イ〜リ）</h2><div class="tw"><table>
+  <tr><th>記号</th><th>除外される船舶</th><th>例外（適用除外のまま）</th></tr>
+  <tr><td>イ</td><td>国際航海に従事するもの</td><td>—</td></tr>
+  <tr><td>ロ</td><td>沿海区域を超えて航行するもの</td><td>—</td></tr>
+  <tr><td>ハ</td><td>平水区域を超えて航行し、推進機関を有する他の船舶に押されるもの</td><td>沿海区域航行の推進機関船と結合・一体で、平水区域及び平水区域から最強速力で4時間以内に往復できる区域のみを航行／管海官庁が認めるもの</td></tr>
+  <tr><td>ニ</td><td>危険物ばら積船</td><td>液体油脂ばら積船で平水区域のみを航行するもの</td></tr>
+  <tr><td>ホ</td><td>他の船舶に引かれ又は押されて、ばら積みの油の運送の用に供するもの</td><td>—</td></tr>
+  <tr><td>ヘ</td><td>他の船舶に引かれ又は押されて、人の運送の用に供するもの</td><td>長さ12m未満で、他の船舶の推進機関の連続最大出力が（5m未満）7.4kW以下／（5m以上）15kW以下、かつ3人以下・航行水域の要件（第1号イ(1)(3)）を満たすもの</td></tr>
+  <tr><td>ト</td><td>特殊船</td><td>—</td></tr>
+  <tr><td>チ</td><td>他の船舶に押され、その船舶と堅固に結合して一体となる構造のもの</td><td>—</td></tr>
+  <tr><td>リ</td><td>係留船（告示で定める多数の旅客が利用する用途に供し、二層以上の甲板又は閉囲された場所を有するもの）</td><td>—</td></tr>
+ </table></div></div>
+ <div class="card"><h2>告示で確認が必要なもの</h2><div class="hint" style="font-size:13px">第1号イ(3)B の水域／第3号リの用途／第6号の水域／第7号の船舶</div></div>
+</div>
+
+<div id="list" class="hide">
+ <div class="card"><h2>登録の対象外となる小型船舶</h2><div class="tw"><table class="lst">
+  <tr><th>番号</th><th>登録の対象外となる船舶</th><th>除外される条件・備考</th></tr>
+  <tr><td class="no">1</td><td>既に漁船登録されている船舶</td><td>—</td></tr>
+  <tr><td class="no">2</td><td>ろかい又は主としてろかいをもって運転する舟</td><td>—</td></tr>
+  <tr><td class="no">3</td><td>係留船</td><td>—</td></tr>
+  <tr><td class="no">4</td><td>長さ3m未満であって、エンジンの出力が20馬力未満の汽船又は帆船</td><td>—</td></tr>
+  <tr><td class="no">5</td><td>推進機関を有しない長さ12m未満の帆船</td><td class="ex">除外：国際航海に従事するもの、沿海区域を超えて航行するもの、人の運送の用に供するもの</td></tr>
+  <tr><td class="no">6</td><td>推進機関及び帆装を有しない船舶</td><td>—</td></tr>
+  <tr><td class="no">7</td><td>災害発生時にのみ使用される救難用の船舶</td><td>国又は地方公共団体の所有する船舶のみ</td></tr>
+  <tr><td class="no">8</td><td>告示で定められた次の水域のみを航行する船舶
+   <ul><li>① モーターボート競走法の競走場の水域（全国24カ所）</li><li>② モーターボート競走選手訓練用水域（愛知県、福岡県）</li><li>③ 「東京ディズニーランド」内の人工池（千葉県）</li><li>④ 「東京ディズニーシー」内の人工池等（千葉県）</li><li>⑤ 「ユニバーサル・スタジオ・ジャパン」内の人工池等（大阪府）</li><li>⑥ 「ニューレオマワールド」内の人工池（香川県）</li></ul></td><td>—</td></tr>
+ </table></div></div>
+
+ <div class="card"><h2>検査の対象外となる小型船舶</h2><div class="tw"><table class="lst">
+  <tr><th>区分</th><th>番号</th><th>検査の対象外となる船舶</th><th>免除されない条件（除外）／要件</th></tr>
+  <tr><td class="grp" rowspan="3">エンジンのない船</td><td class="no">1(1)</td><td>ろ・かい・さおのみで運転する船舶</td><td class="ex">除外：7人以上の旅客の運送を行うもの</td></tr>
+  <tr><td class="no">1(2)</td><td>エンジンを有さない長さ12m未満の帆船</td><td class="ex">除外：国際航海に従事するもの、沿海区域を超えて航行するもの、危険物ばら積船、特殊船、旅客の運送を行うもの</td></tr>
+  <tr><td class="no">1(3)</td><td>エンジン及び帆装を有さない船舶</td><td><span class="ex">除外：</span>
+   <ul class="ex"><li>国際航海に従事するもの</li><li>沿海区域を超えて航行するもの</li><li>エンジンを有する他の船舶に押されるものであって、4時間限定沿海区域を超えて航行するもの</li><li>危険物ばら積船、特殊船</li><li>エンジンを有する他の船舶に押されるものであって、押船と堅固に結合して一体となる構造を有するもの</li><li>エンジンを有する他の船舶に引かれ又は押されて旅客を運送するもの（<b>次の①〜③をすべて満足するものを除く</b>）</li></ul>
+   <b>〔除外されない要件〕</b>
+   <ul><li>① 旅客の定員が3人以下</li><li>② 他の船舶のエンジンの出力が、引かれ又は押される船の長さに応じ、次の範囲内：長さ5m未満 → 7.4kW（10馬力）以下／長さ5m以上 → 15kW（20馬力）以下</li><li>③ 下表「航行水域の要件」の水域のみを航行する</li></ul></td></tr>
+  <tr><td class="grp" rowspan="2">エンジン付き<br>長さ12m未満<br>（帆船を含む）</td><td class="no">2(1)</td><td>次の①〜③の要件を<b>すべて</b>満足する小型船舶
+   <ul><li>① 旅客の定員が3人以下</li><li>② 船外機船であって、長さに応じ出力が次の範囲内：長さ5m未満 → 3.7kW（5馬力）以下／長さ5m以上 → 7.4kW（10馬力）以下</li><li>③ 下表「航行水域の要件」の水域のみを航行する</li></ul></td><td class="ex" rowspan="2">共通の除外：特殊船（潜水船、水中翼船、エアクッション艇など）及び危険物ばら積船は免除されない</td></tr>
+  <tr><td class="no">2(2)</td><td>長さ3m未満であって、エンジンの出力が1.5kW（2.03馬力）未満の小型船舶</td></tr>
+  <tr><td class="grp" rowspan="4">その他</td><td class="no">3</td><td>災害発生時にのみ使用される救難用の船舶</td><td>国又は地方公共団体の所有する船舶のみ</td></tr>
+  <tr><td class="no">4</td><td>係船中の船舶</td><td>船届けを出して、船舶検査証書を返納した船舶</td></tr>
+  <tr><td class="no">5</td><td>告示で定められた次の水域のみを航行する船舶
+   <ul><li>① モーターボート競走法の競艇場の水域（全国24カ所）</li><li>② モーターボート競走選手訓練用水域（愛知県、福岡県）</li><li>③ 「東京ディズニーランド」内の人工池（千葉県）</li><li>④ 「東京ディズニーシー」内の人工池等（千葉県）</li><li>⑤ 「ニューレオマワールド」内の人工池（香川県）</li><li>⑥ 「ポルトヨーロッパ」内の人工池等（和歌山県）</li><li>⑦ 「パルケエスパーニャ」内の人工池等（三重県）</li><li>⑧ 「ナガシマスパーランド」内の人工池等（三重県）</li><li>⑨ 「ユニバーサル・スタジオ・ジャパン」内の人工池等（大阪府）</li></ul></td><td>—</td></tr>
+  <tr><td class="no">6</td><td>海岸から12海里以内の海域及び内水面で従業する小型漁船</td><td>漁船登録を有するもので、漁業以外の用途に使用されないものに限る</td></tr>
+ </table></div></div>
+
+ <div class="card"><h2>航行水域の要件（1(3)③ ・ 2(1)③ 共通）</h2><div class="tw"><table class="lst">
+  <tr><th>区分</th><th>水域</th></tr>
+  <tr><td class="grp">湖沼・貯水域</td><td>湖（沼、池を含む）又はダム、せき等で貯留された水域で、50平方キロメートル以下のもの</td></tr>
+  <tr><td class="grp" rowspan="2">告示で定めるもの</td><td>湖：能取湖、屈斜路湖、風蓮湖、洞爺湖、小川原湖、十和田湖、浜名湖、宍道湖</td></tr>
+  <tr><td>海域の一部の水域：中海、浦ノ内湾、江田島湾、羽地内海</td></tr>
+ </table></div></div>
+ <div class="foot">※ 「検査対象.txt」（解説文）の内容を表に整理したものです。条文（施行規則 第2条）の「早見表」とは、表現・区分が異なる部分があります。</div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id), chk=id=>$(id).checked;
+const num=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v;};
+const fmt=x=>Math.round(x*100)/100;
+function kw(){const v=num('pwr');return v==null?null:($('unit').value==='PS'?v*0.7355:v);}
+const R=(st,why)=>({st:st,why:why||[]});
+const area=()=>$('water').value;
+const AREA={intl:'国際航海',beyond:'沿海区域を超える航行',coastal:'沿海区域',smooth:'平水区域（A・B以外）',A:'A（湖・貯留川）',B:'B（告示の水域）',Bq:'B（告示未確認）'};
+const inAB=()=>['A','B','Bq'].includes(area());                       // A・Bの水域のみを航行しているか
+const beyondFlat=()=>['intl','beyond','coastal'].includes(area());    // 平水区域を超えて航行するか（ハ）
+
+function ruleG1(){                       // 第2項 第1号
+  if($('prop').value!=='yes')return R('na',['推進機関を有しない']);
+  const len=num('len'),p=num('persons')||0,P=kw(),base=[];
+  if(len==null)base.push('長さが未入力');else if(len>=12)base.push('長さが12m以上');
+  if(chk('haz'))base.push('危険物ばら積船');if(chk('spc'))base.push('特殊船');
+  if(base.length)return R('ng',base);
+  const i=[];let q=false;
+  if(p>3)i.push('人の運送の用に供する人数が3人を超える（'+p+'人）');
+  if($('engtype').value!=='out')i.push('推進機関が船外機でない');
+  else if(P==null)i.push('連続最大出力が未入力');
+  else{const lim=len<5?3.7:7.4;if(P>lim)i.push('船外機の連続最大出力 '+fmt(P)+'kW が、上限 '+lim+'kW（長さ'+(len<5?'5m未満':'5m以上')+'）を超える');}
+  if(!inAB())i.push('航行区域が「'+AREA[area()]+'」で、A・Bの水域のみを航行するものでない');else if(area()==='Bq')q=true;
+  const ro=[];if(len>=3)ro.push('長さが3m以上');
+  if(P==null)ro.push('連続最大出力が未入力');else if(P>=1.5)ro.push('推進機関の連続最大出力 '+fmt(P)+'kW が1.5kW以上');
+  if(!i.length&&!q)return R('ok',['イ：3人以下・船外機・出力・航行水域の要件をすべて満たす']);
+  if(!ro.length)return (area()==='intl'||area()==='beyond')?R('ck',['ロ：長さ・出力の条件は満たすが、国際航海・沿海区域を超える航行の船舶への適用は、個別に確認が必要']):R('ok',['ロ：長さ3m未満で、連続最大出力が1.5kW未満']);
+  if(!i.length&&q)return R('ck',['イ：航行水域Bが告示で定める水域か確認が必要']);
+  return R('ng',['イ：'+i.join('／'),'ロ：'+ro.join('／')]);
+}
+function ruleG2(){                       // 第2号 帆船
+  if($('sail').value!=='yes')return R('na',['帆装を有しない']);
+  const len=num('len'),p=num('persons')||0,why=[];let ck=false;
+  if(len==null)why.push('長さが未入力');else if(len>=12)why.push('長さが12m以上');
+  if(area()==='intl')why.push('国際航海に従事する');if(area()==='beyond')why.push('沿海区域を超えて航行する');
+  if($('prop').value==='yes'){const g=ruleG1();if(g.st==='ck')ck=true;else if(g.st!=='ok')why.push('推進機関を有する（第1号に当たらない）');}
+  if(chk('haz'))why.push('危険物ばら積船');if(chk('spc'))why.push('特殊船');
+  if(p>0)why.push('人の運送の用に供する');
+  if(why.length)return R('ng',why);
+  return ck?R('ck',['推進機関の第1号該当（航行水域Bの告示）を確認']):R('ok',['長さ12m未満の帆船で、除外項目に当たらない']);
+}
+function ruleG3(){                       // 第3号 推進機関・帆装なし
+  if($('prop').value!=='no'||$('sail').value!=='no')return R('na',['推進機関又は帆装を有する']);
+  const len=num('len'),p=num('persons')||0,tp=num('tp'),push=chk('pushed'),tow=chk('towed'),ex=[];let ck=false;
+  if(area()==='intl')ex.push('イ：国際航海に従事するもの');
+  if(area()==='beyond')ex.push('ロ：沿海区域を超えて航行するもの');
+  if(push&&beyondFlat()&&!(chk('ha1')||chk('ha2')))ex.push('ハ：平水区域を超えて航行し、推進機関を有する他の船舶に押されるもの');
+  if(chk('haz')&&!chk('ni'))ex.push('ニ：危険物ばら積船');
+  if((push||tow)&&chk('oil'))ex.push('ホ：引かれ又は押されて、ばら積みの油の運送の用に供するもの');
+  if((push||tow)&&p>0){
+    const he=[];
+    if(len==null||len>=12)he.push('長さが12m未満でない');
+    else if(tp==null)he.push('他の船舶の推進機関の出力が未入力');
+    else if(tp>(len<5?7.4:15))he.push('他の船舶の出力 '+fmt(tp)+'kW が、上限 '+(len<5?7.4:15)+'kW を超える');
+    if(p>3)he.push('3人を超える');
+    if(!inAB())he.push('航行区域が「'+AREA[area()]+'」で、A・Bの水域のみを航行するものでない');else if(area()==='Bq')ck=true;
+    if(he.length)ex.push('ヘ：引かれ又は押されて人の運送の用に供するもの（例外の要件を満たさない：'+he.join('、')+'）');
+  }
+  if(chk('spc'))ex.push('ト：特殊船');
+  if(push&&chk('integ'))ex.push('チ：押され、堅固に結合して一体となる構造のもの');
+  if(chk('moor'))ex.push('リ：告示で定める用途に供する係留船（二層以上の甲板又は閉囲された場所）');
+  if(ex.length)return R('ng',ex);
+  return ck?R('ck',['ヘの例外：航行水域Bが告示で定める水域か確認が必要']):R('ok',['推進機関及び帆装を有せず、イ〜リのいずれにも当たらない']);
+}
+function simple(id,okmsg){return chk(id)?R('ok',[okmsg]):R('na',['チェックなし（該当しない）']);}
+function evaluate(){
+  const p=num('persons')||0;
+  const g0=chk('isboat')?(p>6?R('ng',['6人を超える人の運送の用に供する（'+p+'人）']):R('ok',['6人以下で、「舟」に当たる'])):R('na',['チェックなし（「舟」として扱わない）']);
+  return [
+   ['第1項','小型の舟',g0],
+   ['第2項 第1号','推進機関を有する長さ12m未満の船舶',ruleG1()],
+   ['第2項 第2号','長さ12m未満の帆船',ruleG2()],
+   ['第2項 第3号','推進機関及び帆装を有しない船舶',ruleG3()],
+   ['第2項 第4号','災害発生時にのみ使用する救難用の船舶',simple('r4','国又は地方公共団体の所有する救難用の船舶')],
+   ['第2項 第5号','係船中の船舶',simple('r5','係船中')],
+   ['第2項 第6号','告示で定める水域のみを航行する船舶',(chk('r6')?(beyondFlat()?R('ng',['航行区域が「'+AREA[area()]+'」で、告示で定める水域のみを航行するものでない']):R('ok',['告示で定める水域のみを航行'])):R('na',['チェックなし（該当しない）']))],
+   ['第2項 第7号','告示で定める船舶',simple('r7','告示で定める船舶')]
+  ];
+}
+const LAB={ok:['該当（検査不要）','c-ok'],ng:['該当しない','c-ng'],ck:['要確認','c-ck'],na:['対象外','c-na']};
+function render(){
+  const prop=$('prop').value==='yes',none=!prop&&$('sail').value==='no';
+  $('cEng').classList.toggle('hide',!prop);$('c3').classList.toggle('hide',!none);
+  const rules=evaluate(),oks=rules.filter(r=>r[2].st==='ok'),cks=rules.filter(r=>r[2].st==='ck'),v=$('verdict');
+  if(oks.length){v.className='verdict v-ok';v.innerHTML='適用除外に該当（検査を要しない）<small>該当：'+oks.map(r=>r[0]).join('、')+'</small>';}
+  else if(cks.length){v.className='verdict v-ck';v.innerHTML='告示等の確認が必要<small>確認できれば適用除外：'+cks.map(r=>r[0]).join('、')+'</small>';}
+  else{v.className='verdict v-ng';v.innerHTML='適用除外に該当しない → 検査対象<small>入力した条件では、どの号にも当たりません</small>';}
+  $('rules').innerHTML=rules.map(r=>{const L=LAB[r[2].st];
+    return '<div class="rule"><div class="hd"><span class="chip '+L[1]+'">'+L[0]+'</span><span>'+r[0]+'　'+r[1]+'</span></div>'+
+     (r[2].why.length?'<ul>'+r[2].why.map(w=>'<li>'+w+'</li>').join('')+'</ul>':'')+'</div>';}).join('');
+}
+document.querySelectorAll('input,select').forEach(e=>{e.addEventListener('input',render);e.addEventListener('change',render);});
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+  ['judge','ref','list'].forEach(id=>$(id).classList.toggle('hide',b.dataset.t!==id));}));
+render();
+</script>
+</body>
+</html>
